@@ -6,9 +6,9 @@
 
 This document specifies the binary envelope and transfer-fragment formats. The format is transport-independent. QR, file, and clipboard adapters carry bytes defined here; they do not change envelope semantics.
 
-## 1. Goals and non-goals
+## 1. Goals
 
-SEE provides a bounded, versioned container for exchanging application data across different transports. The WebRTC adapter maps session descriptions and ICE candidates, while the `custom` message kind carries application-defined payloads. The envelope is independent of the channel used to deliver it.
+SEE provides a bounded, versioned container for exchanging application data across different transports. The WebRTC adapter maps session descriptions and ICE candidates, while the `custom` message kind carries application-defined payloads. The envelope is decoupled from the delivery channel.
 
 ## 2. Encoding profile
 
@@ -74,7 +74,7 @@ A session ID is a correlation identifier, not a secret, credential, or proof of 
 
 Timestamps are unsigned Unix milliseconds and MUST be representable as JavaScript safe integers. `expires_at`, when present, MUST be greater than `created_at` and MUST NOT exceed the configured maximum message lifetime.
 
-Consumers MUST reject messages created too far in the future. Consumers MUST reject expired messages, allowing only the configured clock-skew tolerance. The default maximum lifetime is 24 hours and default clock-skew tolerance is 5 minutes.
+Consumers MUST reject messages created too far in the future. Consumers MUST reject expired messages, allowing only the configured clock-skew tolerance. The default maximum lifetime is 24 hours, and the default clock-skew tolerance is 5 minutes.
 
 A timestamp does not provide replay protection by itself; replay prevention requires consumer state keyed by session/message identifiers.
 
@@ -97,7 +97,7 @@ When DEFLATE is requested, the encoder skips the compression probe for payloads 
 
 ### 3.5 WebRTC content types
 
-The WebRTC adapter encodes its payload as deterministic CBOR maps. It does not parse JSON inside the envelope.
+The WebRTC adapter encodes its payload as deterministic CBOR maps.
 
 - `application/vnd.see.webrtc-description+cbor`: map key `0` is type code (`0` offer, `1` answer); key `1` is non-empty SDP text. The envelope kind MUST match the type code.
 - `application/vnd.see.webrtc-candidates+cbor`: root map key `0` is an array of at most 64 candidate maps; key `1` is the `endOfCandidates` boolean. Each candidate map has keys `0` candidate text, `1` nullable `sdpMid`, `2` nullable `sdpMLineIndex`, and `3` nullable `usernameFragment`.
@@ -168,33 +168,31 @@ The implementation's current defaults and protocol hard ceilings are:
 | Message lifetime                     |  24 hours |       7 days |
 | Clock skew tolerance                 | 5 minutes |   10 minutes |
 
-The QR adapter limits fragment data to 850 bytes regardless of a larger general fragment limit. QR encoding defaults to error-correction level M, scale 6, and margin 4. Image decoding defaults to a 4-million-pixel limit and a 500 ms retry budget.
+The QR adapter caps fragment data at 850 bytes, overriding any higher general fragment limit. QR encoding defaults to error-correction level M, scale 6, and margin 4. Image decoding defaults to a 4-million-pixel limit and a 500 ms retry budget.
 
 The implementation wraps `cborg`’s tokenizer to enforce nesting-depth, collection-entry, and total-item limits before array/map materialization.
 
 ## 6. Reassembly semantics
 
-A reassembler is an explicitly owned stateful object. It supports multiple concurrent transfers without mixing their fragments.
+A reassembler is an explicitly owned stateful object. It supports multiple concurrent transfers keyed by transfer ID.
 
-A transfer moves through collecting and verifying states internally. It becomes complete only after all fragments are present, exact length is verified, and the complete transfer digest matches. The reassembler then releases fragment storage and retains a bounded, short-lived completed-transfer tombstone to avoid emitting completion twice for a recently replayed transfer ID.
+Transfers transition internally through collecting and verifying states. It becomes complete only after all fragments are present, exact length is verified, and the complete transfer digest matches. The reassembler then releases fragment storage and retains a bounded, short-lived completed-transfer tombstone to avoid emitting completion twice for a recently replayed transfer ID.
 
 `add()` returns `pending`, `complete`, or `duplicate`. Metadata conflicts, conflicting duplicates, invalid lengths, and digest failures reject the transfer with a typed error and release retained buffers. `abort()`, `expireStale()`, and `clear()` release resources explicitly.
 
 ## 7. Transport representations
 
-- **File:** raw serialized envelope bytes in an `application/vnd.see.envelope` Blob/File. File transport does not add a second wrapper.
-- **Clipboard:** `SEE1:` followed by unpadded base64url of the complete serialized envelope. The clipboard adapter accepts an injected clipboard port and does not access browser globals implicitly.
-- **QR:** each serialized fragment is represented as `SEF1:` followed by unpadded base64url of the fragment CBOR bytes, then encoded as an SVG-backed QR image. The current default error-correction level is M with a four-module quiet-zone margin. QR frame output is an SVG data URL. QR image decode is browser-only, accepts an already loaded image element, and uses the optional `qr` package over a bounded canvas readback. Image dimensions are limited to 4,096 pixels per side and 4 million pixels by default. The decode retry budget defaults to 500 ms and supports values up to 5,000 ms.
-
-Clipboard carries a whole envelope and does not perform fragmentation. QR uses the fragment protocol.
+- **File:** raw serialized envelope bytes in an `application/vnd.see.envelope` Blob/File.
+- **Clipboard:** `SEE1:` followed by unpadded base64url of the complete serialized envelope. The clipboard adapter accepts an injected clipboard port.
+- **QR:** each serialized fragment is represented as `SEF1:` followed by unpadded base64url of the fragment CBOR bytes, then encoded as an SVG-backed QR image. The current default error-correction level is M with a four-module quiet-zone margin. QR frame output is an SVG data URL. QR image decode is browser-only, accepts an already loaded image element, and uses the optional `qr` package over a bounded canvas readback. Images default to 4,096 px/side and a 4M-pixel cap. The decode retry budget defaults to 500 ms and supports values up to 5,000 ms.
 
 ## 8. Versioning and compatibility
 
 The `version` field versions the envelope wire format. The fragment `version` independently versions fragment framing.
 
-A decoder MUST reject unsupported versions with a typed error. It MUST NOT guess a format or attempt a permissive fallback.
+A decoder MUST reject unsupported versions with a typed error.
 
-V1 does not define forward-compatible extension fields. A future version may assign extension keys and criticality rules. Until then, unknown keys are rejected.
+V1 rejects unknown map keys. Future versions may define extension keys and criticality rules.
 
 Wire-format changes that affect interpretation require a new version. Additive public API changes do not automatically require a wire-format version change.
 

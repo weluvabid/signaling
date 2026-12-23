@@ -2,14 +2,6 @@
 
 SEE is a TypeScript library for encoding, compressing, validating, fragmenting and reconstructing application data across different exchange channels.
 
-## Origin
-
-SEE started with a small problem: WebRTC offers, answers and ICE candidates are commonly represented as large JSON or text payloads. I wanted a friendlier way to exchange that information between devices using QR images, clipboard text and files, instead of asking people to copy and paste unwieldy payloads.
-
-That led to a versioned binary envelope, deterministic CBOR encoding, compression, fragmentation and reassembly. As those pieces took shape, the envelope became transport-independent and the payload model expanded beyond WebRTC signaling.
-
-The binary wire container is the **Signaling Exchange Envelope**. SEE is the library built around it.
-
 ## Capabilities
 
 - Deterministic CBOR envelope encoding and decoding.

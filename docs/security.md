@@ -2,7 +2,7 @@
 
 ## 1. Protected data
 
-SEE handles application payloads, session and message identifiers, serialized payload bytes, incomplete fragment buffers, and imported QR images and files. WebRTC payloads can contain network addresses, device capabilities and connection metadata. Other application payloads may contain operational, diagnostic or measurement data; applications should handle them according to their content.
+SEE handles application payloads, session and message identifiers, serialized payload bytes, incomplete fragment buffers, and imported QR images and files. WebRTC payloads can contain network addresses, device capabilities and connection metadata. Other payloads can hold operational, diagnostic, or measurement data—handle each based on its content.
 
 ## 2. Input validation
 
@@ -10,7 +10,7 @@ Files, clipboard content, QR images, fragments, and serialized envelopes are tre
 
 ## 3. Integrity
 
-The envelope contains a SHA-256 digest over the deterministic CBOR representation of its metadata and payload bytes. The receiver verifies the digest before decompression and payload exposure.
+The envelope contains a SHA-256 digest over the deterministic CBOR representation of its metadata and payload bytes. The receiver checks the digest before decompressing or exposing the payload.
 
 The fragment format contains a SHA-256 digest over the complete serialized envelope. The reassembler verifies it after collecting all fragments.
 
@@ -26,7 +26,7 @@ SEE applies configurable limits to:
 - Incomplete transfer lifetime and message lifetime.
 - QR image dimensions and pixel count.
 
-Decompression is streamed and output is bounded by the advertised payload length and configured maximum. Reassembly retains incoming fragment data incrementally and verifies the complete transfer before returning its bytes.
+Decompression streams and caps output at the advertised payload length or configured max. Reassembly retains incoming fragment data incrementally and verifies the complete transfer before returning its bytes.
 
 ## 5. Identifiers and message lifecycle
 

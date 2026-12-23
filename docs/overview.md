@@ -8,7 +8,7 @@
 
 SEE began as a way to make WebRTC signaling easier to exchange. Offers, answers and ICE candidates commonly appear as large JSON or text payloads. I wanted to replace manual copy-and-paste with friendlier exchanges through QR images, clipboard text and files.
 
-The first implementation focused on that workflow. Solving its constraints led to a deterministic binary envelope, compression, fragmentation, bounded reassembly and integrity verification. The envelope then became independent of WebRTC and gained support for application-defined payloads.
+The first implementation focused on that workflow. Solving these constraints produced deterministic binary enveloping, compression, fragmentation, bounded reassembly, and integrity checks. The envelope is now decoupled from WebRTC and supports application-defined payloads.
 
 The binary wire container is the **Signaling Exchange Envelope**. SEE is the library built around it.
 
@@ -17,7 +17,7 @@ The binary wire container is the **Signaling Exchange Envelope**. SEE is the lib
 1. **Package:** application data is encoded into a versioned envelope.
 2. **Integrity:** the envelope includes a SHA-256 digest covering its metadata and payload bytes.
 3. **Compress:** DEFLATE is retained when it makes the complete encoded envelope smaller.
-4. **Fragment:** envelopes are split into numbered fragments sized for the selected transport.
+4. **Fragment:** envelopes are split into numbered fragments sized to fit the selected transport.
 5. **Exchange:** file, clipboard or QR adapters represent the envelope or its fragments.
 6. **Reassemble:** the receiver collects fragments in any order, handles identical duplicates and verifies the reconstructed transfer digest.
 7. **Decode:** the receiver validates the envelope and returns its payload and metadata.

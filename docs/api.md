@@ -12,7 +12,7 @@
 - `inReplyTo`: optional 16-byte message identifier.
 - `compression`: `none` or `deflate`.
 
-The DEFLATE heuristic skips payloads below 4 KiB. For larger payloads it compresses a 1 KiB prefix and continues with full compression when the prefix saves at least 10%. The complete compressed and uncompressed envelope encodings are compared; compression is retained only when the compressed envelope is smaller.
+The DEFLATE heuristic skips payloads below 4 KiB. For larger payloads, it compresses a 1 KiB prefix and continues with full compression when the prefix saves at least 10%. The complete compressed and uncompressed envelope encodings are compared; compression is retained only when the compressed envelope is smaller.
 
 `decodeEnvelope(bytes, options?)` validates the envelope schema, rejects unknown fields and non-deterministic CBOR, verifies SHA-256 before decompression, enforces payload limits, and returns copied metadata and payload buffers. `allowExpired` bypasses expiration rejection while retaining timestamp validation and integrity verification.
 
@@ -20,7 +20,7 @@ Public failures use `SignalingError` with a stable `code`, safe `details`, and a
 
 ## Fragmentation and reassembly
 
-`fragmentEnvelope(envelopeBytes, options?)` produces deterministic CBOR fragments. The default fragment payload is 16 KiB. The QR adapter uses an 850-byte maximum.
+`fragmentEnvelope(envelopeBytes, options?)` produces deterministic CBOR fragments. The default fragment payload is 16 KiB. The QR adapter caps payloads at 850 bytes.
 
 ```ts
 const reassembler = new FragmentReassembler();
@@ -87,4 +87,4 @@ Description payloads support complete `offer` and `answer` SDP, with a 2 MiB SDP
 
 ## Ownership and mutation
 
-Input byte arrays are copied before retention across asynchronous boundaries. Fragment and reassembly objects own their internal buffers. No global transfer registry is used. Returned byte arrays are mutable copies and can be changed without affecting retained reassembler state or source envelope bytes.
+Input byte arrays are copied before retention across asynchronous boundaries. Fragment and reassembly objects own their internal buffers. Returned byte arrays are mutable copies and can be changed without affecting retained reassembler state or source envelope bytes.

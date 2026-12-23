@@ -26,8 +26,3 @@
 | In-flight bytes        | Fragment payload bytes retained while transfers are incomplete.                                                    |
 | Transport              | A method of carrying data between applications or devices, such as a file, clipboard, QR image or network channel. |
 | Replay protection      | A policy that prevents a previously accepted message from being accepted again.                                    |
-
-| Application payload | Bytes defined and interpreted by the consuming application. |
-| Telemetry chunk | A bounded time window of measurements and associated metadata. |
-| Store-and-forward | Retaining completed data units until a delivery channel becomes available. |
-| Backpressure | A mechanism that slows or bounds production when downstream capacity is limited. |
